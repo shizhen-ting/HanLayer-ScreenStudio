@@ -216,7 +216,7 @@ tccutil reset Accessibility com.timpler.screenstudio
 发布包 SHA-256（v1.1）：
 
 ```
-84f57ba0759b705314c37e0613b60815aa2cc4621193b347ea1726ed2e67ec16
+04c41f6a0fb9424339e184ca69b3728eeb50b260b7cfdd836e3d55ad084976fc
 ```
 
 核对方式：

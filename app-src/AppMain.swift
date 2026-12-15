@@ -584,6 +584,13 @@ struct ContentView: View {
     }
 
     @ObservedObject var runner = Runner()
+    @Environment(\.colorScheme) private var colorScheme
+
+    // CutGuild 入口：深色下用明亮金色，浅色下用深金，保证两种外观都清楚
+    private var cgLabel: Color { colorScheme == .dark ? Color(red: 0.79, green: 0.69, blue: 0.52) : Color(red: 0.48, green: 0.36, blue: 0.19) }
+    private var cgBrand: Color { colorScheme == .dark ? Color(red: 0.94, green: 0.71, blue: 0.37) : Color(red: 0.65, green: 0.42, blue: 0.12) }
+    private var cgDesc: Color { colorScheme == .dark ? Color(red: 0.73, green: 0.63, blue: 0.48) : Color(red: 0.54, green: 0.42, blue: 0.25) }
+    private var cgArrow: Color { colorScheme == .dark ? Color(red: 0.84, green: 0.61, blue: 0.22) : Color(red: 0.60, green: 0.44, blue: 0.23) }
 
     var header: some View {
         HStack(spacing: 14) {
@@ -711,16 +718,16 @@ struct ContentView: View {
             } label: {
                 HStack(spacing: 4) {
                     Text("作者的另一款作品：")
-                        .foregroundColor(Color(red: 0.79, green: 0.69, blue: 0.52))
+                        .foregroundColor(cgLabel)
                     Text("CutGuild")
                         .font(.system(size: 11, weight: .semibold))
                         .underline()
-                        .foregroundColor(Color(red: 0.94, green: 0.71, blue: 0.37))
+                        .foregroundColor(cgBrand)
                     Text("· macOS 无损批量裁剪")
-                        .foregroundColor(Color(red: 0.73, green: 0.63, blue: 0.48))
+                        .foregroundColor(cgDesc)
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundColor(Color(red: 0.84, green: 0.61, blue: 0.22))
+                        .foregroundColor(cgArrow)
                 }
                 .font(.system(size: 10.5))
             }
