@@ -13,7 +13,8 @@ PYTHON="${PYTHON:-python3}"          # 需要装有 dmgbuild 的解释器
 R="$(cd "$(dirname "$0")" && pwd)"
 APP="$R/build-app/汉层 HanLayer.app"
 ENGINE="$R/build-engine/dist/sszh-engine"
-DMG="$R/build/HanLayer-v${VERSION}-ScreenStudio-4.1.0.dmg"
+TARGET=$(grep -oE 'static let target = "[0-9.]+' "$R/app-src/AppMain.swift" | grep -oE '[0-9.]+$')
+DMG="$R/build/HanLayer-v${VERSION}-ScreenStudio-${TARGET}.dmg"
 
 say() { printf "\n\033[1m==> %s\033[0m\n" "$1"; }
 die() { printf "\033[31m✗ %s\033[0m\n" "$1" >&2; exit 1; }
@@ -50,9 +51,8 @@ if s2 != s:
     print("  词典条数已同步到界面常量:", n)
 PYEOF
 
-swiftc -O -o "$R/build/Localizer" \
-  "$R/app-src/AppMain.swift" \
-  "$R/app-src/Engine.swift"
+swiftc -O -parse-as-library -o "$R/build/Localizer" \
+  "$R/app-src/AppMain.swift"
 echo "  $(ls -lh "$R/build/Localizer" | awk '{print $5}')"
 
 # ---------- 2. 组装 App 包（在 /tmp 完成，避开 Finder 写回扩展属性）----------

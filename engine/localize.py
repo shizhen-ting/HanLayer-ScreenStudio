@@ -11,84 +11,8 @@ MARK_MAIN_E = '/* ZH_MAIN_END */'
 MARK_PRE_S = '/* ZH_PRELOAD_START */'
 MARK_PRE_E = '/* ZH_PRELOAD_END */'
 IDENTITY = 'Screen Studio Chinese Localizer'
-AGENT_LABEL = 'com.local.sszh.watch'
-
-WATCH_SCRIPT = r'''#!/bin/bash
-LOG="$HOME/Library/Logs/sszh-watch.log"
-SUP="$HOME/Library/Application Support/Screen Studio 汉化"
-STATE="$SUP/localized-state"
-APP="/Applications/Screen Studio.app"
-log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
-[ -f "$STATE" ] || exit 0
-if [ -d "$APP" ]; then
-  if [ -d "$APP/Contents/Resources/zh-Hans.lproj" ]; then
-    log "ok: localized build in place, no action"
-    exit 0
-  fi
-  log "app is not localized (reinstalled/updated) -> reset TCC"
-else
-  log "app removed -> reset TCC"
-fi
-/usr/bin/tccutil reset ScreenCapture com.timpler.screenstudio >>"$LOG" 2>&1
-/usr/bin/tccutil reset Accessibility com.timpler.screenstudio >>"$LOG" 2>&1
-rm -f "$STATE"
-log "done: state cleared"
-exit 0
-'''
 
 
-def user_home():
-    home = os.path.expanduser('~')
-    if os.geteuid() == 0:
-        u = console_user()
-        if u and os.path.isdir('/Users/' + u):
-            home = '/Users/' + u
-    return home
-
-
-def install_watchdog(app):
-    """安装/刷新 LaunchAgent：监控 /Applications，卸载或重装后自动清理授权残留。"""
-    try:
-        home = user_home()
-        sup = os.path.join(home, 'Library', 'Application Support', 'Screen Studio 汉化')
-        os.makedirs(sup, exist_ok=True)
-        script = os.path.join(sup, 'sszh-watch.sh')
-        with open(script, 'w', encoding='utf-8') as f:
-            f.write(WATCH_SCRIPT)
-        os.chmod(script, 0o755)
-        agents = os.path.join(home, 'Library', 'LaunchAgents')
-        os.makedirs(agents, exist_ok=True)
-        plist = os.path.join(agents, AGENT_LABEL + '.plist')
-        with open(plist, 'w', encoding='utf-8') as f:
-            f.write('''<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>Label</key><string>%s</string>
-<key>ProgramArguments</key><array><string>/bin/bash</string><string>%s</string></array>
-<key>WatchPaths</key><array><string>/Applications</string></array>
-<key>StartInterval</key><integer>60</integer>
-<key>RunAtLoad</key><true/>
-</dict></plist>
-''' % (AGENT_LABEL, script))
-        # 记录“已汉化”状态，供守护脚本判断
-        try:
-            ver = plistlib.load(open(os.path.join(app, 'Contents', 'Info.plist'), 'rb')) \
-                .get('CFBundleShortVersionString', 'unknown')
-        except Exception:
-            ver = 'unknown'
-        with open(os.path.join(sup, 'localized-state'), 'w', encoding='utf-8') as f:
-            f.write('%s %s\n' % (ver, app))
-        uid = os.getuid()
-        if uid == 0:
-            u = console_user()
-            if u:
-                r = run(['id', '-u', u])
-                if r.returncode == 0:
-                    uid = int(r.stdout.strip())
-        run(['launchctl', 'bootout', 'gui/%d/%s' % (uid, AGENT_LABEL)])
-        run(['launchctl', 'bootstrap', 'gui/%d' % uid, plist])
-    except Exception:
-        pass
 
 
 STEPS = 9
@@ -117,9 +41,9 @@ def strip_block(text, start, end):
 
 
 def trust_identity():
-    """证书存在但未被信任时（CSSMERR_TP_NOT_TRUSTED），自动加入用户级信任。
+    """证书存在但未被信任时（CSSMERR_TP_NOT_TRUSTED），加入用户级信任。
 
-    这一步不需要管理员密码：只改当前用户的钥匙串信任设置。
+    只改当前用户的信任设置，不需要管理员密码；但 macOS 可能弹出一次系统认证窗口。
     """
     kc = os.path.expanduser('~/Library/Keychains/login.keychain-db')
     r = run(['security', 'find-certificate', '-c', IDENTITY, '-p', kc])
@@ -137,24 +61,28 @@ def trust_identity():
 
 
 def ensure_identity():
-    """本地自建签名证书：保证每次重签后签名身份不变，系统权限不会每次失效。"""
+    """准备本地签名证书：存在则直接用，不存在则导入，并在未信任时自动加入用户信任。
+
+    说明：把证书加入用户信任设置时，macOS 可能弹出一次系统认证窗口（只需一次）。
+    这一步必须在改动 Screen Studio 之前完成，避免签出无法启动的 App。
+    """
     try:
-        r = run(['security', 'find-certificate', '-c', IDENTITY,
-                 os.path.expanduser('~/Library/Keychains/login.keychain-db')])
-        if r.returncode == 0:
-            # 证书在，但可能未被信任（拿得到却签不了）
-            if not identity_is_valid():
-                log('   证书未被信任，正在加入信任设置…')
-                if trust_identity():
-                    log('   已信任，签名身份可用')
-            return True
-        p12 = os.path.join(ASSETS, 'ss-zh.p12')
-        if not os.path.exists(p12):
-            return False
-        r = run(['security', 'import', p12, '-k',
-                 os.path.expanduser('~/Library/Keychains/login.keychain-db'),
-                 '-P', 'sszh', '-T', '/usr/bin/codesign', '-A'])
-        return r.returncode == 0
+        kc = os.path.expanduser('~/Library/Keychains/login.keychain-db')
+        r = run(['security', 'find-certificate', '-c', IDENTITY, '-p', kc])
+        have = r.returncode == 0 and 'BEGIN CERTIFICATE' in (r.stdout or '')
+        if not have:
+            p12 = os.path.join(ASSETS, 'ss-zh.p12')
+            if not os.path.exists(p12):
+                return False
+            r = run(['security', 'import', p12, '-k', kc,
+                     '-P', 'sszh', '-T', '/usr/bin/codesign', '-A'])
+            if r.returncode != 0:
+                log('   导入本地证书失败：' + (r.stderr or '').strip()[:120])
+                return False
+        if not identity_is_valid():
+            log('   本地证书尚未被信任，正在加入信任设置…（可能弹出一次系统认证窗口）')
+            trust_identity()
+        return identity_is_valid()
     except Exception:
         return False
 
@@ -193,13 +121,14 @@ def sign_app(app):
         args.append(app)
         return run(args)
 
-    if ensure_identity():
-        r = sign(IDENTITY)
-        if r.returncode == 0:
-            return True
-        log('   本地证书签名失败，改用 ad-hoc：' + (r.stderr or '').strip()[:120])
-
-    return sign('-').returncode == 0
+    if not ensure_identity():
+        log('   本地签名证书不可用或未被信任，无法签名')
+        return False
+    r = sign(IDENTITY)
+    if r.returncode != 0:
+        log('   本地证书签名失败：' + (r.stderr or '').strip()[:160])
+        return False
+    return True
 
 
 def find_executables(root):
@@ -323,6 +252,15 @@ def main():
     # 说明：不再做 hardened runtime 前置检查。
     # 重签名已经不带 --options runtime，自签名证书足够用；
     # 之前的检查依赖在 GUI 环境下运行外部命令，会误判成「没有身份」而挡住正常流程。
+
+    # 预检签名身份：必须在改动 Screen Studio 之前完成。
+    # 实验证明：未受信任的自签名证书或 ad-hoc 签名会让 amfid 拒绝嵌套框架，
+    # App 启动即退。所以证书不可用时宁可直接报错，也不能把用户带进半成品。
+    if not ensure_identity():
+        die('无法准备本地签名证书，汉化后 Screen Studio 将无法启动。\n\n'
+            '  请打开「钥匙串访问」→「登录」钥匙串，找到证书\n'
+            '  「Screen Studio Chinese Localizer」，双击 →「信任」→ 设为「始终信任」，\n'
+            '  然后重新运行本工具。')
 
     step(1, '读取词典')
     with open(os.path.join(ASSETS, 'dict.json'), encoding='utf-8') as f:
@@ -457,6 +395,7 @@ def main():
             info = plistlib.load(f)
         info.pop('ElectronAsarIntegrity', None)
         info['CFBundleLocalizations'] = ['en', 'zh-Hans']
+        info['CFBundleDevelopmentRegion'] = 'zh-Hans'
         with open(plist_path, 'wb') as f:
             plistlib.dump(info, f)
 

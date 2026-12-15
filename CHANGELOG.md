@@ -1,8 +1,8 @@
 # 更新日志
 
-## v1.1 — 2026-11-13
+## v1.1 — 2026-12-15
 
-首个公开发布版本。
+当前公开发布版本（词典基线 Screen Studio 4.2.1）。
 
 ### 汉化覆盖
 
@@ -10,8 +10,13 @@
 - 早期初始化窗口（preload 注入）
 - 主进程逐窗口注入（`about:blank` 窗口也生效）
 - 菜单栏、窗口标题、原生对话框、系统通知
-- 语言声明：`zh-Hans.lproj` + `CFBundleLocalizations`，让系统菜单也跟着中文走
-- 词库 2847 条，随构建自动同步
+- 语言声明：`zh-Hans.lproj` + `CFBundleLocalizations` + `CFBundleDevelopmentRegion`，让系统菜单和 Dock 菜单也跟着中文走
+- 词库 3029 条，随构建自动同步
+- 4.2.1 新增文案：智能体 / MCP 设置、团队预设、录制标记、YouTube Shorts 预览、Shift 快键显示等
+- 设备选择菜单的 `Default` 徽标（`badge` 字段）、日志级别 `Info / Verbose / Warn`、
+  托盘与程序坞菜单项纳入翻译
+- 修复动态文案模板 `\1` 引用在 JavaScript 中不生效的问题（`5 seconds` 等现在正确显示为 `5 秒`）
+- 新增未译文本收集：渲染层写入 `zh-misses.json`，主进程/原生菜单写入 `zh-misses-main.json`，便于后续版本补译
 
 ### 运行前检查
 
@@ -33,6 +38,9 @@
 - **「系统不允许修改 Screen Studio」**：多半是 App 带着下载隔离标记，
   提示里直接给出 `xattr -cr` 与授权两种解法，而不是干巴巴报错退出。
 - 证书未被信任时自动加入用户级信任，不再静默降级成 ad-hoc。
+- **4.2.1 系统菜单残留英文**：`Window`、`Clear recently opened documents...` 等 role 型菜单项
+  在菜单构建后才由 Electron 填入标签，之前在应用菜单之外的 Dock 菜单上没被替换；
+  现在构建菜单后立即按 role 重新标注，并补全中文 role 映射。
 
 ### 体验
 
@@ -49,3 +57,15 @@
 - 词库条数由构建脚本从 `dict.json` 自动写入，不再手写
 - 组装与签名改在 `/tmp` 完成后再搬回，避开 Finder 写回 `com.apple.FinderInfo`
   导致的 `resource fork, Finder information, or similar detritus not allowed`
+
+### 打包与干净安装
+
+- 运行时完全自包含：App 内置汉化引擎，**不依赖 Python、Node、Homebrew 或任何第三方运行时**
+- 移除未使用的 LaunchAgent 监控（watchdog）代码，安装后不留下后台服务
+- 删除旧的 `build/install.sh`（带 `--options runtime`，会导致 App 无法启动）与未使用的 entitlements 资产
+- `apply.sh` 改为直接调用内置引擎，不再依赖 Node
+- 首次运行先准备并验证本地签名证书（如未信任会自动加入用户信任并弹出系统授权），
+  未通过前不改动 Screen Studio，避免签出无法启动的 App
+- 不再编译闲置的 `Engine.swift`（保留为纯 Swift 参考实现）
+- 新增 `tools/audit_distribution.py`：发布前一键检查 DMG/App 文件清单、外部依赖、后台钩子、
+  签名、文档哈希、公开仓库边界

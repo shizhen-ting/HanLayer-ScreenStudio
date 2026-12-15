@@ -21,14 +21,17 @@
 
 ## 下载
 
-到 [**Releases**](https://github.com/shizhen-ting/HanLayer-ScreenStudio/releases/latest) 页面下载 `HanLayer-v1.1-ScreenStudio-4.1.0.dmg`。
+到 [**Releases**](https://github.com/shizhen-ting/HanLayer-ScreenStudio/releases/latest) 页面下载 `HanLayer-v1.1-ScreenStudio-4.2.1.dmg`。
 
 | 版本 | 对应 Screen Studio | 说明 |
 | --- | --- | --- |
-| v1.1 | 4.1.0（build 5005） | 当前版本，词典 2847 条 |
+| v1.1 | 4.2.1（build 5132） | 当前版本，词典 3029 条 |
 
 > 汉化原理是运行时替换界面文案，**逻辑上不绑定版本**。Screen Studio 升级后仍可直接再点一次「开始汉化」；
 > 如果新版本多了新文案，那些句子会保留英文，其余照常汉化。
+
+为了兼容仍在使用 Screen Studio 4.1.0 的用户，Release 中会**同时保留** `HanLayer-v1.1-ScreenStudio-4.1.0.dmg`；
+新安装请直接下载 `HanLayer-v1.1-ScreenStudio-4.2.1.dmg`。
 
 文件名规则：`HanLayer-<工具版本>-ScreenStudio-<词典对应的官方版本>.dmg`。
 后面的官方版本代表**词典基于哪个 Screen Studio 版本整理**，不是兼容性上限——装在其他版本上同样能用，
@@ -37,7 +40,7 @@
 ## 系统要求
 
 - **Apple 芯片** Mac（M1 / M2 / M3 / M4）—— Intel 机器用不了
-- macOS 12 或更高
+- macOS 13.1 或更高（官方推荐）
 - 已经安装并登录了正版 Screen Studio
 
 ## 兼容性
@@ -48,6 +51,7 @@
 | --- | --- |
 | 3.7.x | ✅ 可汉化 |
 | 4.1.0-5005 | ✅ 可汉化（v1.1 起已适配） |
+| 4.2.1-5132 | ✅ 可汉化（词典基于此版本） |
 
 ### 重签名的硬性规则：不要加 hardened runtime
 
@@ -81,7 +85,7 @@ log show --last 2m --predicate 'eventMessage CONTAINS "amfid"' | tail
 
 ### 第 1 步 · 打开 DMG
 
-双击刚下载的 `HanLayer-v1.1-ScreenStudio-4.1.0.dmg`。
+双击刚下载的 `HanLayer-v1.1-ScreenStudio-4.2.1.dmg`。
 
 ![第 1 步：双击打开 dmg](assets/step1-open-dmg.png)
 
@@ -134,6 +138,14 @@ xattr -dr com.apple.quarantine "/Applications/汉层 HanLayer.app"
 
 如果弹出要密码的窗口，输入你的 **Mac 登录密码**（macOS 不允许普通 App 直接修改 `/Applications` 里的其它 App）。
 想以后不再输密码：系统设置 → 隐私与安全性 → App 管理，把「汉层 HanLayer」打开。
+
+## 首次运行时的一次系统授权
+
+为了重新签名后 Screen Studio 的权限身份保持稳定，工具首次运行会在你的「登录」钥匙串中导入本地自签名证书
+「Screen Studio Chinese Localizer」并设为信任。macOS 可能因此弹出一次系统认证窗口，输入登录密码允许即可。
+如果你在窗口里点了取消，工具会直接停止、不会改动 Screen Studio；之后可在「钥匙串访问」里把该证书设为「始终信任」再重试。
+
+这个证书只用于给汉化后的 Screen Studio 签名，不是后台服务，也不会安装任何 LaunchAgent。
 
 ## 汉化后第一次要重新授权（只需一次）
 
@@ -201,12 +213,12 @@ tccutil reset Accessibility com.timpler.screenstudio
 发布包 SHA-256（v1.1）：
 
 ```
-58a07b9bcfb626a9ddc31926a7ed598824e3635feb5fdfca2e91c1bdfe4e1c68
+c63fea9db1fc4dc16e8161cabbc64f07625ac5d37bf9a8722daeea513f6e0a28
 ```
 
 核对方式：
 ```bash
-shasum -a 256 ~/Downloads/HanLayer-v1.1-ScreenStudio-4.1.0.dmg
+shasum -a 256 ~/Downloads/HanLayer-v1.1-ScreenStudio-4.2.1.dmg
 ```
 
 ## 它是怎么工作的
@@ -236,12 +248,12 @@ Screen Studio 是 Electron 应用。汉化过程：
 
 | 目录 | 内容 |
 | --- | --- |
-| `app-src/` | 工具本体的 Swift 源码（`AppMain.swift`、`Engine.swift`）与图标源文件 |
+| `app-src/` | 工具本体的 Swift 源码（`AppMain.swift`）与图标源文件 |
 | `engine/` | 汉化引擎 `localize.py`，以及 asar 解包 / 打包工具 |
-| `app-src/Engine.swift` | 其中的 asar 读写部分已抽成独立库 [swift-asar](https://github.com/shizhen-ting/swift-asar)，可单独复用 |
-| `build/` | 2847 条词典 `dict.json`、动态文案规则 `patterns.json`、渲染层注入脚本 |
+| `app-src/Engine.swift` | 纯 Swift 的 asar 参考实现（**不参与当前构建**）；已抽成独立库 [swift-asar](https://github.com/shizhen-ting/swift-asar) |
+| `build/` | 3029 条词典 `dict.json`、动态文案规则 `patterns.json`、渲染层注入脚本 |
 | `dmg/` | 安装盘配置与背景图 |
-| `apply.sh` | 官方更新后一条命令重新汉化（幂等，可重复跑） |
+| `apply.sh` | 官方更新后一条命令重新汉化（调用已装工具的内置引擎，无 Node 依赖） |
 
 **一键构建**（编译 → 组装 → 签名 → 打包 DMG）：
 
@@ -256,6 +268,8 @@ PYTHON=/path/to/python3 ./build.sh 1.2    # 指定版本号
 - Xcode 命令行工具（`swiftc`、`codesign`）
 - `dmgbuild`（`pip install dmgbuild`），用 `PYTHON=` 指定装它的解释器
 - 汉化引擎若未预先构建，脚本会尝试用 PyInstaller 自动构建（`pip install pyinstaller`）
+
+> 以上依赖**只在自行构建时需要**；用户直接安装 DMG 使用时不需要任何 Python/Node/第三方运行时。
 
 > 源文件叫 `AppMain.swift` 而不是 `main.swift`，因为 Swift 规定 `main.swift` 只能放顶层代码，与 `@main` 属性冲突。
 
@@ -279,7 +293,8 @@ cd dmg && dmgbuild -s settings.py "汉层 HanLayer" HanLayer.dmg
 - 仅 Apple 芯片
 - 导出面板、授权相关界面在未激活状态下打不开，未逐屏验证
 - 部分提示句被 React 拆成多个文本节点，这类碎片按片段单独翻译，可能读起来略生硬
-- 词典基于 Screen Studio 4.1.0，官方更新后需要重跑一次
+- 词典基于 Screen Studio 4.2.1，官方更新后需要重跑一次
+- 4.2.1 智能体（MCP）相关说明、QA 菜单等给 AI / 开发者看的文本保留英文；正常界面文案已补译
 
 ## 字体与授权
 

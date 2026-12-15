@@ -44,7 +44,7 @@ JSON 头描述一棵目录树，每个文件节点带 `offset` 和 `size`，`off
 - `unpacked` 文件要跳过，`size` 记为 0
 - 目录树顺序要和遍历顺序一致，否则 offset 与内容会错位
 
-本仓库的实现有两份，互相印证：`app-src/Engine.swift`（纯 Swift，约 190 行）和 `engine/asar_tool.py`。
+本仓库还保留两份可供对照的实现：`app-src/Engine.swift`（纯 Swift 参考实现，不参与当前构建）和 `engine/asar_tool.py`（实际打包使用）。
 
 ---
 
@@ -364,4 +364,4 @@ def open_as_user(app):
 做到这三点，它就是一个正当的本地化工具，而不是盗版分发。
 
 本项目完整实现见仓库根目录：`engine/localize.py`（流程）、`build/zh-core.js`（渲染层）、
-`build/zh-main.js`（主进程）、`app-src/Engine.swift`（asar）。
+`build/zh-main.js`（主进程）、`engine/asar_tool.py`（asar 读写；`app-src/Engine.swift` 为参考实现）。

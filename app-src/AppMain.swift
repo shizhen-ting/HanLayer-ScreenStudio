@@ -3,9 +3,9 @@ import AppKit
 
 enum DictInfo {
     /// 词典对应的 Screen Studio 版本
-    static let target = "4.1.0"
+    static let target = "4.2.1"
     /// 词典条目数，随每次发版更新
-    static let entries = 2847
+    static let entries = 3029
 }
 
 struct Check: Identifiable {
@@ -260,22 +260,6 @@ final class Runner: ObservableObject {
             return true
         }
         return false
-    }
-
-    func pythonWorks() -> Bool {
-        guard FileManager.default.fileExists(atPath: "/usr/bin/python3") else { return false }
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        p.arguments = ["-c", "print(1)"]
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = Pipe()
-        do { try p.run() } catch { return false }
-        let deadline = Date().addingTimeInterval(6)
-        while p.isRunning && Date() < deadline { usleep(100_000) }
-        if p.isRunning { p.terminate(); return false }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        return String(data: data, encoding: .utf8)?.contains("1") == true
     }
 
     func openPane(_ s: String) { if let u = URL(string: s) { NSWorkspace.shared.open(u) } }
