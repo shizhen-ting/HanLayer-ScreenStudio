@@ -37,6 +37,9 @@
 后面的官方版本代表**词典基于哪个 Screen Studio 版本整理**，不是兼容性上限——装在其他版本上同样能用，
 只是新版本新增的文案会保持英文。
 
+> <a href="https://cutguild.com#gh-light-mode-only"><img alt="作者的另一款作品：CutGuild — macOS 上的无损批量裁剪工具" src="assets/cutguild-line-light.png" width="465"></a><a href="https://cutguild.com#gh-dark-mode-only"><img alt="作者的另一款作品：CutGuild — macOS 上的无损批量裁剪工具" src="assets/cutguild-line-dark.png" width="465"></a>
+
+
 ## 系统要求
 
 - **Apple 芯片** Mac（M1 / M2 / M3 / M4）—— Intel 机器用不了
@@ -213,7 +216,7 @@ tccutil reset Accessibility com.timpler.screenstudio
 发布包 SHA-256（v1.1）：
 
 ```
-c63fea9db1fc4dc16e8161cabbc64f07625ac5d37bf9a8722daeea513f6e0a28
+84f57ba0759b705314c37e0613b60815aa2cc4621193b347ea1726ed2e67ec16
 ```
 
 核对方式：

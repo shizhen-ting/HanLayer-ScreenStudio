@@ -705,6 +705,27 @@ struct ContentView: View {
                 .keyboardShortcut(.defaultAction)
                 .disabled(runner.running || !runner.ready)
             }
+
+            Button {
+                if let u = URL(string: "https://cutguild.com") { NSWorkspace.shared.open(u) }
+            } label: {
+                HStack(spacing: 4) {
+                    Text("作者的另一款作品：")
+                        .foregroundColor(Color(red: 0.79, green: 0.69, blue: 0.52))
+                    Text("CutGuild")
+                        .font(.system(size: 11, weight: .semibold))
+                        .underline()
+                        .foregroundColor(Color(red: 0.94, green: 0.71, blue: 0.37))
+                    Text("· macOS 无损批量裁剪")
+                        .foregroundColor(Color(red: 0.73, green: 0.63, blue: 0.48))
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(Color(red: 0.84, green: 0.61, blue: 0.22))
+                }
+                .font(.system(size: 10.5))
+            }
+            .buttonStyle(.plain)
+            .help("在浏览器中打开 cutguild.com")
         }
         .padding(18)
         .frame(width: 680)

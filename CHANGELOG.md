@@ -4,6 +4,11 @@
 
 当前公开发布版本（词典基线 Screen Studio 4.2.1）。
 
+### 其他
+
+- 在工具底部、README、安装说明与 Release 说明中加入作者另一款作品 CutGuild 的金色品牌入口（版本号不变）
+
+
 ### 汉化覆盖
 
 - 主窗口渲染层：DOM 文本、`placeholder`、`title`、`aria-label`、`alt`、`data-tooltip`
